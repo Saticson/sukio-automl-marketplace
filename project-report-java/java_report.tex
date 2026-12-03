@@ -1,0 +1,161 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\definecolor{navy}{RGB}{29,53,87}
+\definecolor{teal}{RGB}{42,157,143}
+\definecolor{codebg}{RGB}{246,248,250}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navy,
+    urlcolor=teal
+}
+
+\lstset{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{gray!40}
+}
+
+\title{\textbf{\Large Sukio AutoML Control Plane}\\[6pt]
+\large Java 21 \& Spring Boot 3.3.4 Project Report}
+\author{Package: \texttt{com.axiomcloud} \quad|\quad Artifact: \texttt{axiomcloud-backend:1.0.0}}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Overview \& Problem Statement}
+\textbf{Sukio} is an enterprise-grade Automated Machine Learning (AutoML) Control Plane built on \textbf{Java 21} and \textbf{Spring Boot 3.3.4}. It unifies dataset ingestion (CSV/XLSX), automated data profiling, asynchronous multi-model training (Smile ML 3.0.2 and ONNX Runtime 1.18.0), explainability (SHAP/LIME), conformal prediction, and server-rendered UI (Thymeleaf + HTMX) inside a single Maven-managed backend on port \texttt{8000}.
+
+\section{Maven Structure \& \texttt{pom.xml} Configuration}
+The project follows the standard Apache Maven (\texttt{3.9.9}) directory layout under \texttt{code/backend-java}:
+\begin{itemize}
+    \item \texttt{src/main/java/com/axiomcloud/} --- \texttt{config/}, \texttt{controller/}, \texttt{dto/}, \texttt{model/}, \texttt{repository/}, \texttt{service/}, \texttt{service/ml/}
+    \item \texttt{src/main/resources/} --- \texttt{application.yml}, \texttt{application-local.yml}, \texttt{application-showcase.yml}, \texttt{templates/}, \texttt{static/css/sukio.css}
+    \item \texttt{src/test/java/} --- JUnit/Spring Boot test root
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Key Maven Dependencies in \texttt{pom.xml} (Java 21, Spring Boot 3.3.4)}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Category} & \textbf{Artifact} & \textbf{Role} \\ \midrule
+Web \& UI & \texttt{spring-boot-starter-web}, \texttt{thymeleaf} & Embedded Tomcat, REST, Jackson, SSR \\
+Persistence & \texttt{spring-boot-starter-data-jpa} & Hibernate ORM, \texttt{jakarta.persistence}, HikariCP \\
+Security & \texttt{spring-boot-starter-security}, \texttt{firebase-admin:9.2.0} & Stateless JWT/Firebase \& Showcase CSRF \\
+Validation & \texttt{spring-boot-starter-validation} & \texttt{@Valid} DTO request validation \\
+Databases & \texttt{postgresql}, \texttt{h2} (runtime) & PostgreSQL 16 (prod) \& H2 (local/showcase) \\
+ML \& Vision & \texttt{smile-core:3.0.2}, \texttt{smile-base:3.0.2}, \texttt{onnxruntime:1.18.0} & Embedded AutoML ensembles \& vision \\
+Docs \& JSON & \texttt{poi:5.2.5}, \texttt{poi-ooxml:5.2.5}, \texttt{jackson-datatype-jsr310} & Excel parsing \& \texttt{OffsetDateTime} JSON \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{System Architecture \& Deployment}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{../docs/deployment-diagram/deployment-diagram.png}
+\caption{Sukio Java 21 / Spring Boot 3.3.4 Deployment Architecture}
+\end{figure}
+
+\section{Spring Boot IoC, Beans \& Controllers}
+The entry point \texttt{AxiomCloudApplication} (\texttt{@SpringBootApplication}, \texttt{@EnableAsync}) scans \texttt{com.axiomcloud.*} and registers singleton Spring Beans wired via \textbf{constructor injection}. Explicit \texttt{@Bean} factories include \texttt{trainingExecutor} (\texttt{AsyncConfig}), \texttt{securityFilterChain}, and \texttt{corsConfigurationSource} (\texttt{SecurityConfig}). Per-request/transient objects (DTOs, \texttt{@Entity} rows, \texttt{PipelineBundle}) are instantiated outside the singleton container.
+
+There are \textbf{9 Controllers} (8 \texttt{@RestController} + 1 \texttt{@Controller}) plus \texttt{ApiExceptionHandler} (\texttt{@RestControllerAdvice}), exposing \textbf{68 route mappings}:
+
+\begin{table}[H]
+\centering
+\caption{Spring MVC \& REST Controllers}
+\begin{tabular}{@{}llcl@{}}
+\toprule
+\textbf{Controller} & \textbf{Base / Type} & \textbf{Routes} & \textbf{Responsibility} \\ \midrule
+\texttt{DatasetController} & \texttt{/api} (\texttt{@RestController}) & 14 & Upload CSV/XLSX, profile, EDA, quality, clean \\
+\texttt{TrainingController} & \texttt{/api} (\texttt{@RestController}) & 9 & Launch \texttt{@Async} AutoML, poll status, local GPU sync \\
+\texttt{ModelController} & \texttt{/api} (\texttt{@RestController}) & 12 & Leaderboard, SHAP, LIME, deploy, download, delete \\
+\texttt{PredictionController} & \texttt{/api} (\texttt{@RestController}) & 2 & Live inference (\texttt{/predict}), deployed models \\
+\texttt{AuthController} & \texttt{/api} (\texttt{@RestController}) & 2 & Firebase user sync \& lookup \\
+\texttt{MetricsController} & \texttt{/api} (\texttt{@RestController}) & 2 & Job metrics \& dashboard summary \\
+\texttt{HealthController} & \texttt{@RestController} & 3 & \texttt{/api/health}, \texttt{/api/health/gpu}, \texttt{/api} \\
+\texttt{ShowcaseController} & \texttt{/api/showcase} (\texttt{@RestController}) & 4 & Demo session, tours, benchmark suites \\
+\texttt{FrontendController} & \texttt{@Controller} (Thymeleaf) & 20 & Server-rendered HTML \& HTMX fragments \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Security Architecture \& Inheritance}
+Security is profile-driven:
+\begin{itemize}
+    \item \texttt{SecurityConfig} (\texttt{@Profile("!showcase")}, \texttt{@EnableWebSecurity}): Configures stateless \texttt{SecurityFilterChain} (\texttt{SessionCreationPolicy.STATELESS}), CORS, and registers \texttt{FirebaseAuthenticationFilter}.
+    \item \texttt{ShowcaseSecurityConfig} (\texttt{@Profile("showcase")}): Enables \texttt{CookieCsrfTokenRepository}, permits \texttt{/api/health} and \texttt{/api/showcase/session}, and registers \texttt{ShowcaseAuthenticationFilter}.
+    \item \textbf{Inheritance}: \texttt{FirebaseAuthenticationFilter}, \texttt{ShowcaseAuthenticationFilter}, and \texttt{RequestIdFilter} all \texttt{extend OncePerRequestFilter}, guaranteeing single-per-dispatch execution in the filter chain.
+\end{itemize}
+
+\section{Database Design, \texttt{jakarta.persistence} \& Repositories}
+Sukio defines \textbf{8 JPA Entities} (\texttt{jakarta.persistence.*}) and \textbf{8 Spring Data JPA Repositories} extending \texttt{JpaRepository<Entity, ID>}:
+\texttt{UserEntity} (\texttt{users}), \texttt{DatasetEntity} (\texttt{datasets}), \texttt{TrainingJobEntity} (\texttt{training\_jobs}), \texttt{ExperimentRunEntity} (\texttt{experiment\_runs}), \texttt{TrainedModelEntity} (\texttt{trained\_models}), \texttt{MarketplaceListingEntity} (\texttt{marketplace\_listings}), \texttt{ExpertCommissionEntity} (\texttt{expert\_commissions}), and \texttt{CommissionProposalEntity} (\texttt{commission\_proposals}). Complex JSON columns use Hibernate's \texttt{@JdbcTypeCode(SqlTypes.JSON)} mapped to Jackson \texttt{JsonNode}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{../docs/er-diagram/er-diagram.png}
+\caption{Database Entity-Relationship (ER) Diagram}
+\end{figure}
+
+\section{JDBC, \texttt{ResultSet} \& SQL-to-JSON Data Flow}
+Connection pooling is managed by \textbf{HikariCP} (\texttt{HikariDataSource}) with \texttt{org.postgresql.Driver} (production) or \texttt{org.h2.Driver} (local/showcase). Rather than raw \texttt{DriverManager} boilerplate, Hibernate ORM acquires a pooled \texttt{java.sql.Connection}, executes \texttt{PreparedStatement}, extracts the JDBC \texttt{ResultSet}, and hydrates \texttt{@Entity} objects. Services then convert entities into \textbf{12 DTOs} (\texttt{dto/*} using \texttt{@JsonProperty}), which \textbf{Jackson} (\texttt{ObjectMapper} + \texttt{jackson-datatype-jsr310}) serializes to HTTP JSON.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{../docs/java-dataflow-diagram/java-dataflow.png}
+\caption{SQL-to-JSON Request, JPA/JDBC, and Jackson Serialization Flow}
+\end{figure}
+
+\section{OOP, Interfaces \& Low-Level Design (LLD) Patterns}
+\begin{itemize}
+    \item \textbf{Layered MVC + Repository}: \texttt{Controller -> Service -> JpaRepository -> Entity}.
+    \item \textbf{DTO Pattern}: 12 DTO classes isolate REST JSON contracts from JPA entities.
+    \item \textbf{Facade Pattern}: \texttt{TrainingService} and \texttt{MlEngineClient} encapsulate async job orchestration.
+    \item \textbf{Pipeline / Strategy}: \texttt{service/ml/*} (\texttt{SmileDataPreprocessor}, \texttt{SmileTrainer}, \texttt{SmileInferenceEngine}, \texttt{OnnxVisionEngine}, \texttt{TabularProfiler}, \texttt{ConformalPredictor}, \texttt{CounterfactualRecourseEngine}, \texttt{LabelNoiseDetector}).
+    \item \textbf{Interfaces}: 8 \texttt{JpaRepository} sub-interfaces, \texttt{CommandLineRunner} (\texttt{MarketplaceDataInitializer}), \texttt{Serializable} (\texttt{PipelineBundle}).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{../docs/class-diagram/class-diagram.png}
+\caption{UML Class Diagram of the Java Control Plane}
+\end{figure}
+
+\section{AutoML Pipeline \& Artifact Storage}
+The AutoML pipeline is orchestrated by \texttt{DatasetController}, \texttt{TrainingController}, \texttt{ModelController}, and \texttt{PredictionController}. \texttt{StorageProperties} (\texttt{@PostConstruct}) initializes \texttt{./storage/datasets}, \texttt{./storage/models} (serialized \texttt{PipelineBundle} \texttt{.bin} and \texttt{.onnx} models), and \texttt{./storage/reports}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{../docs/sequence-diagram/sequence-diagram.png}
+\caption{End-to-End AutoML Training and Inference Sequence}
+\end{figure}
+
+\section{Live UI \& Build Verification}
+\begin{itemize}
+    \item \textbf{Maven Build}: \texttt{.\textbackslash mvnw.cmd clean test} --- \textbf{BUILD SUCCESS} (68 Java source files compiled with JDK \texttt{21.0.12}, Maven \texttt{3.9.9}).
+    \item \textbf{Runtime Boot}: \texttt{.\textbackslash mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=showcase} --- HikariPool H2 started, \texttt{GET /api/health} returned \texttt{200 OK} (\texttt{EMBEDDED\_SMILE\_CPU\_MULTICORE}).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{../assets/screenshots/01_dashboard_overview.png}
+\hfill
+\includegraphics[width=0.48\textwidth]{../assets/screenshots/03_automl_training.png}
+\caption{Dashboard Overview (left) and AutoML Training Studio (right)}
+\end{figure}
+
+\end{document}

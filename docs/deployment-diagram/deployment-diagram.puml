@@ -1,0 +1,34 @@
+@startuml
+!include ../_uml_style.puml
+left to right direction
+
+title Sukio Platform - UML Deployment Diagram
+
+node "<<device>>\nClient Workstation" as Client {
+    artifact "Web Browser\n(Thymeleaf + HTMX)" as Browser
+}
+
+node "<<executionEnvironment>>\nApplication Server (Java 21 / Spring Boot 3.3.4)" as AppServer {
+    artifact "sukio-backend.jar\n(Port 8000)" as Jar
+    component "Embedded Smile 3.0\n& ONNX Runtime" as EmbeddedML
+}
+
+node "<<database>>\nPersistence Tier" as DBNode {
+    database "H2 In-Memory (local)\nor PostgreSQL 16 (:5432)" as DB
+}
+
+node "<<storage>>\nLocal Filesystem" as FS {
+    folder "./storage/datasets" as FS_D
+    folder "./storage/models" as FS_M
+    folder "./storage/reports" as FS_R
+}
+
+node "<<container>>\nOptional Python ML Service" as PyNode {
+    artifact "FastAPI / Optuna / SHAP\n(Port 8001)" as PySvc
+}
+
+Browser -- AppServer : <<HTTP / HTMX>>\nPort 8000
+AppServer -- DBNode : <<JDBC / JPA>>
+AppServer -- FS : <<File I/O>>
+AppServer .. PyNode : <<REST / JSON>>\n(Fallback to Embedded ML)
+@enduml

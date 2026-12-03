@@ -1,0 +1,23 @@
+@startuml
+!include ../_uml_style.puml
+top to bottom direction
+skinparam nodesep 70
+skinparam ranksep 60
+
+title Sukio Platform - Data Flow Diagram (Level 0: Context)
+
+rectangle "ML Builder" as Builder
+rectangle "Model Buyer" as Buyer
+rectangle "Client & ML Expert" as HireActors
+
+rectangle "0.0\nSukio ML Platform\n& Marketplace" as System #EFF6FF
+
+Builder -down-> System : Tabular CSV/XLSX, Training Config,\nInference Vector / Image / Text
+System -up-> Builder : Quality Diagnostics, Leaderboard,\nSHAP/Conformal/DiCE Verdict
+
+Buyer -down-> System : Modality Filter, Search Query,\nModel Download / Publish Request
+System -up-> Buyer : Catalog Listings, Recommendations,\nModel Package (.onnx / .bin)
+
+HireActors -up-> System : Scoped Commission RFP,\nExpert Proposal Bid
+System -down-> HireActors : Commission Board & Proposal Status
+@enduml

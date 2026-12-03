@@ -1,0 +1,80 @@
+!pragma layout smetana
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam defaultFontColor #1E293B
+skinparam linetype ortho
+
+skinparam title {
+    FontSize 16
+    FontStyle bold
+    FontColor #0F172A
+}
+
+skinparam rectangle {
+    BackgroundColor #F8FAFC
+    BorderColor #334155
+    FontColor #0F172A
+}
+
+skinparam package {
+    BackgroundColor #F8FAFC
+    BorderColor #475569
+    FontColor #0F172A
+    FontStyle bold
+}
+
+skinparam class {
+    BackgroundColor #FFFFFF
+    HeaderBackgroundColor #EFF6FF
+    FontColor #0F172A
+    AttributeFontColor #334155
+    BorderColor #334155
+    ArrowColor #2563EB
+}
+
+skinparam usecase {
+    BackgroundColor #F8FAFC
+    BorderColor #2563EB
+    FontColor #0F172A
+    ArrowColor #334155
+}
+
+skinparam actor {
+    BackgroundColor #EFF6FF
+    BorderColor #2563EB
+    FontColor #0F172A
+}
+
+skinparam node {
+    BackgroundColor #F8FAFC
+    BorderColor #334155
+    FontColor #0F172A
+}
+
+skinparam participant {
+    BackgroundColor #F8FAFC
+    BorderColor #334155
+    FontColor #0F172A
+}
+
+skinparam sequence {
+    ArrowColor #2563EB
+    LifeLineBorderColor #64748B
+    LifeLineBackgroundColor #F1F5F9
+    BoxBorderColor #CBD5E1
+    BoxBackgroundColor #F8FAFC
+}
+
+skinparam activity {
+    BackgroundColor #F8FAFC
+    BorderColor #334155
+    DiamondBackgroundColor #EFF6FF
+    DiamondBorderColor #2563EB
+    StartColor #1E293B
+    EndColor #1E293B
+    ArrowColor #334155
+}

@@ -1,0 +1,54 @@
+@startuml
+!include ../_uml_style.puml
+
+title Sukio End-to-End AutoML & Inference - UML Activity Diagram
+
+|ML Builder|
+start
+:Upload CSV/XLSX or Load Benchmark;
+
+|Spring Boot Control Plane|
+:Parse Schema (Apache POI / CSV);
+:Compute Quality Score & Leakage Check;
+if (Valid Schema?) then (yes)
+    :Persist DatasetEntity to DB;
+else (no)
+    :Return Validation Error Fragment;
+    stop
+endif
+
+|ML Builder|
+:Configure Target, Models & Trial Budget;
+
+|Spring Boot Control Plane|
+:Create TrainingJobEntity (QUEUED);
+:Dispatch @Async AutoML Pipeline;
+
+|ML & XAI Engine|
+fork
+    :Train Random Forest;
+fork again
+    :Train Gradient Boosting;
+fork again
+    :Train XGBoost / LightGBM;
+end fork
+:Rank Candidate Models & Compute SHAP;
+
+|DB & Storage|
+:Serialize PipelineBundle (.bin) to ./storage/models;
+:Save TrainedModelEntity & Update Job COMPLETED;
+
+|ML Builder|
+:Inspect Leaderboard & Run Prediction;
+
+|ML & XAI Engine|
+if (Inference Modality?) then (Tabular)
+    :Score Feature Vector + Conformal Set + DiCE;
+else (Vision / NLP)
+    :Run ONNX Runtime / Token Saliency;
+endif
+
+|ML Builder|
+:View Prediction Verdict & Attributions;
+stop
+@enduml

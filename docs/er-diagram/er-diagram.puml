@@ -1,0 +1,99 @@
+@startuml
+!include ../_uml_style.puml
+left to right direction
+
+title Sukio Database - Entity-Relationship (ER) Diagram
+
+entity "users" as users {
+    * id : BIGINT <<PK>>
+    --
+    * username : VARCHAR(100)
+    * email : VARCHAR(150)
+    * role : VARCHAR(40)
+    created_at : TIMESTAMP
+}
+
+entity "datasets" as datasets {
+    * id : INTEGER <<PK>>
+    --
+    * name : VARCHAR(200)
+    file_path : VARCHAR(500)
+    target_column : VARCHAR(100)
+    row_count : INTEGER
+    column_count : INTEGER
+    quality_score : DOUBLE
+    user_id : BIGINT <<FK>>
+}
+
+entity "training_jobs" as jobs {
+    * job_id : VARCHAR(64) <<PK>>
+    --
+    * dataset_id : INTEGER <<FK>>
+    target_column : VARCHAR(100)
+    task_type : VARCHAR(40)
+    status : VARCHAR(30)
+    progress : INTEGER
+    created_at : TIMESTAMP
+}
+
+entity "trained_models" as models {
+    * id : INTEGER <<PK>>
+    --
+    * job_id : VARCHAR(64) <<FK>>
+    model_name : VARCHAR(150)
+    model_type : VARCHAR(80)
+    task_type : VARCHAR(40)
+    accuracy : DOUBLE
+    file_path : VARCHAR(500)
+}
+
+entity "experiment_runs" as runs {
+    * id : BIGINT <<PK>>
+    --
+    * job_id : VARCHAR(64) <<FK>>
+    model_type : VARCHAR(80)
+    trial_number : INTEGER
+    metric_score : DOUBLE
+    duration_ms : BIGINT
+}
+
+entity "marketplace_listings" as listings {
+    * id : VARCHAR(80) <<PK>>
+    --
+    * title : VARCHAR(200)
+    modality : VARCHAR(40)
+    framework : VARCHAR(40)
+    metric_name : VARCHAR(40)
+    metric_score : DOUBLE
+    verified : BOOLEAN
+    price_usd : DOUBLE
+}
+
+entity "expert_commissions" as commissions {
+    * id : VARCHAR(64) <<PK>>
+    --
+    client_name : VARCHAR(120)
+    email : VARCHAR(150)
+    title : VARCHAR(200)
+    modality : VARCHAR(40)
+    budget : VARCHAR(40)
+    status : VARCHAR(30)
+}
+
+entity "commission_proposals" as proposals {
+    * id : BIGINT <<PK>>
+    --
+    * commission_id : VARCHAR(64) <<FK>>
+    expert_name : VARCHAR(120)
+    expert_email : VARCHAR(150)
+    bid_amount : VARCHAR(40)
+    estimated_days : INTEGER
+    proposal_text : TEXT
+}
+
+users ||--o{ datasets : owns
+datasets ||--o{ jobs : feeds
+jobs ||--o{ models : produces
+jobs ||--o{ runs : logs
+commissions ||--o{ proposals : receives
+@enduml

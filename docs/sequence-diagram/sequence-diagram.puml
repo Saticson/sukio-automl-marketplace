@@ -1,0 +1,70 @@
+@startuml
+!include ../_uml_style.puml
+autonumber
+
+title Sukio Build & Predict - UML Sequence Diagram
+
+actor "ML Builder" as User
+participant "Browser (HTMX)" as Browser
+participant "FrontendController" as Ctrl
+participant "DatasetService" as DS
+participant "TrainingService" as TS
+participant "MlEngineClient" as ML
+database "H2 / PostgreSQL" as DB
+participant "PredictionService" as PS
+
+== 1. Dataset Ingestion & Profiling ==
+User -> Browser : Upload CSV/XLSX or select benchmark
+Browser -> Ctrl : POST /datasets/upload (multipart)
+activate Ctrl
+Ctrl -> DS : uploadDataset(file, name, target)
+activate DS
+DS -> DS : Parse schema (Apache POI / CSV) & compute quality score
+DS -> DB : save(DatasetEntity)
+DS --> Ctrl : DatasetResponseDto
+deactivate DS
+Ctrl --> Browser : HTML fragment (datasets :: datasetTableBody)
+deactivate Ctrl
+
+== 2. Asynchronous AutoML Training ==
+User -> Browser : Configure target, models, trials
+Browser -> Ctrl : POST /training/launch
+activate Ctrl
+Ctrl -> TS : launchTraining(TrainingConfigDto)
+activate TS
+TS -> DB : save(TrainingJobEntity: QUEUED)
+TS --> Ctrl : TrainingJobResponseDto (jobId)
+deactivate TS
+Ctrl --> Browser : HTML fragment (training :: trainingMonitor)
+deactivate Ctrl
+
+loop HTMX Poll every 1s
+    Browser -> Ctrl : GET /training/status/{jobId}
+    Ctrl --> Browser : Updated progress & status
+end
+
+TS ->> ML : @Async train(payload)
+activate ML
+alt External Python ML Service Online (:8001)
+    ML -> ML : POST http://localhost:8001/train (Optuna + SHAP)
+else Embedded Smile 3.0 Fallback
+    ML -> ML : Train Smile ensembles & compute TreeSHAP
+end
+ML --> TS : Ranked models & metrics
+deactivate ML
+TS -> DB : saveAll(TrainedModelEntity) & update Job COMPLETED
+
+== 3. Real-Time Inference & XAI ==
+User -> Browser : Submit feature vector JSON
+Browser -> Ctrl : POST /predict/run (model_id, features)
+activate Ctrl
+Ctrl -> PS : predict(PredictionRequestDto)
+activate PS
+PS -> DB : findById(model_id)
+PS -> ML : predict(model_id, file_path, features)
+PS -> PS : Compute Split Conformal Set (90%) + DiCE Recourse
+PS --> Ctrl : PredictionResponseDto
+deactivate PS
+Ctrl --> Browser : HTML fragment (predict :: predictionResult)
+deactivate Ctrl
+@enduml

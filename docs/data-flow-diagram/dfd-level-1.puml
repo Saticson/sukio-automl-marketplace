@@ -1,0 +1,39 @@
+@startuml
+!include ../_uml_style.puml
+left to right direction
+skinparam ranksep 65
+skinparam nodesep 50
+
+title Sukio Platform - Data Flow Diagram (Level 1: Detailed)\n
+
+rectangle "ML Builder" as Builder
+rectangle "Model Buyer / Client" as Buyer
+
+rectangle "1.0\nIngest &\nProfile Data" as P1 #EFF6FF
+rectangle "2.0\nAutoML\nTraining" as P2 #EFF6FF
+rectangle "3.0\nInference &\nXAI Engine" as P3 #EFF6FF
+rectangle "4.0\nMarketplace\n& Hire" as P4 #EFF6FF
+
+database "D1: H2 / PostgreSQL" as D1
+collections "D2: ./storage/datasets" as D2
+collections "D3: ./storage/models" as D3
+
+Builder --> P1 : CSV/XLSX File
+P1 --> D2 : Raw Dataset File
+P1 --> D1 : DatasetEntity & Quality Score
+P1 --> Builder : Diagnostics Report
+
+Builder --> P2 : Target, Models, Trials
+D2 --> P2 : Training Matrix
+P2 --> D3 : Serialized Model (.bin)
+P2 --> D1 : TrainedModelEntity & Metrics
+
+Builder --> P3 : Feature JSON / Image / Text
+D3 --> P3 : Model Artifact / ONNX
+P3 --> Builder : Prediction, Conformal Set, DiCE
+
+Buyer --> P4 : Search / Download / RFP
+P4 --> D1 : Listings & Commissions
+D3 --> P4 : Model Package
+P4 --> Buyer : Catalog / Proposal Status
+@enduml

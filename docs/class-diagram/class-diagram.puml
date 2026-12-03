@@ -1,0 +1,133 @@
+@startuml
+!include ../_uml_style.puml
+top to bottom direction
+skinparam classAttributeIconSize 0
+
+title Sukio Control Plane - UML Class Diagram
+
+package "controller" {
+    class FrontendController {
+        -datasetService: DatasetService
+        -trainingService: TrainingService
+        -modelService: ModelService
+        -predictionService: PredictionService
+        +index(model): String
+        +datasets(model): String
+        +launchTraining(...): String
+        +runPrediction(...): String
+        +marketplace(...): String
+        +hire(model): String
+    }
+    class DatasetController {
+        +upload(file, name, target): ResponseEntity
+        +list(): List<DatasetResponseDto>
+    }
+    class TrainingController {
+        +launch(config): ResponseEntity
+        +status(jobId): ResponseEntity
+    }
+    class PredictionController {
+        +predict(req): ResponseEntity
+    }
+}
+
+package "service" {
+    class DatasetService {
+        +uploadDataset(file, name, target): DatasetResponseDto
+        +loadExampleDataset(key): DatasetResponseDto
+        +listDatasets(): List<DatasetResponseDto>
+        +deleteDataset(id): void
+    }
+    class TrainingService {
+        +launchTraining(config): TrainingJobResponseDto
+        +getStatus(jobId): TrainingJobResponseDto
+        +listJobs(): List<TrainingJobResponseDto>
+    }
+    class PredictionService {
+        +predict(req): PredictionResponseDto
+        +predictVision(image, sample, model): VisionPredictionResponseDto
+        +predictNlp(text, modelId): NlpPredictionResponseDto
+    }
+    class MlEngineClient {
+        +train(payload): JsonNode
+        +predict(payload): JsonNode
+    }
+    class MarketplaceService {
+        +listListings(modality, query, verified): List
+        +recommendListings(modality, task): List
+        +publish(dto): MarketplaceListingDto
+    }
+    class CommissionService {
+        +listCommissions(): List
+        +add(commission): void
+        +addProposal(...): void
+    }
+}
+
+package "model (JPA Entities)" {
+    class DatasetEntity {
+        -id: Integer
+        -name: String
+        -filePath: String
+        -targetColumn: String
+        -rowCount: Integer
+        -qualityScore: Double
+    }
+    class TrainingJobEntity {
+        -jobId: String
+        -datasetId: Integer
+        -status: String
+        -progress: Integer
+        -taskType: String
+    }
+    class TrainedModelEntity {
+        -id: Integer
+        -jobId: String
+        -modelName: String
+        -modelType: String
+        -accuracy: Double
+        -filePath: String
+    }
+    class MarketplaceListingEntity {
+        -id: String
+        -title: String
+        -modality: String
+        -framework: String
+        -verified: Boolean
+    }
+    class ExpertCommissionEntity {
+        -id: String
+        -clientName: String
+        -title: String
+        -budget: String
+        -status: String
+    }
+    class CommissionProposalEntity {
+        -id: Long
+        -commissionId: String
+        -expertName: String
+        -bidAmount: String
+        -estimatedDays: Integer
+    }
+}
+
+FrontendController --> DatasetService
+FrontendController --> TrainingService
+FrontendController --> PredictionService
+FrontendController --> MarketplaceService
+FrontendController --> CommissionService
+DatasetController --> DatasetService
+TrainingController --> TrainingService
+PredictionController --> PredictionService
+
+TrainingService --> MlEngineClient
+PredictionService --> MlEngineClient
+
+DatasetService ..> DatasetEntity
+TrainingService ..> TrainingJobEntity
+TrainingService ..> TrainedModelEntity
+PredictionService ..> TrainedModelEntity
+MarketplaceService ..> MarketplaceListingEntity
+CommissionService ..> ExpertCommissionEntity
+ExpertCommissionEntity "1" *-- "0..*" CommissionProposalEntity
+@enduml

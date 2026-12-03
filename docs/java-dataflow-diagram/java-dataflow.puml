@@ -1,0 +1,30 @@
+@startuml
+!include ../_uml_style.puml
+left to right direction
+
+title Sukio Java Backend - SQL to JSON (Spring / JPA / JDBC / Jackson) Data Flow
+
+rectangle "HTTP Client" as Client
+rectangle "Spring Security\nSecurityFilterChain\n(OncePerRequestFilter)" as Sec
+rectangle "@RestController\n(9 Controllers, 68 Routes)" as Ctrl
+rectangle "@Service\n(Business + ML Logic)" as Svc
+rectangle "JpaRepository\n(8 Proxy Interfaces)" as Repo
+rectangle "Hibernate ORM\n(jakarta.persistence)" as ORM
+rectangle "HikariCP Pool\n(JDBC Connection)" as Hikari
+database "PostgreSQL / H2\n(SQL + ResultSet)" as DB
+rectangle "DTO + Jackson\n(ObjectMapper + JSR310)" as Jackson
+
+Client --> Sec : HTTP Request
+Sec --> Ctrl : Authenticated
+Ctrl --> Svc : @RequestBody / DTO
+Svc --> Repo : Method Call
+Repo --> ORM : JPQL / Criteria
+ORM --> Hikari : PreparedStatement
+Hikari --> DB : SQL Query
+DB --> Hikari : JDBC ResultSet
+Hikari --> ORM : Rows
+ORM --> Repo : @Entity
+Repo --> Svc : Entity List/Obj
+Svc --> Jackson : ResponseDto
+Jackson --> Client : HTTP JSON
+@enduml

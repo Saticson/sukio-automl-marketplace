@@ -1,0 +1,55 @@
+@startuml
+!include ../_uml_style.puml
+left to right direction
+
+title Sukio ML Platform & Marketplace - Use Case Diagram
+
+actor "ML Builder" as Builder
+actor "Model Buyer" as Buyer
+actor "Client" as Client
+actor "ML Expert" as Expert
+actor "Admin / System" as Admin
+
+rectangle "Sukio ML Platform & Marketplace" {
+    package "1. Build Funnel (AutoML)" {
+        usecase "Upload CSV/XLSX or Load Benchmark" as UC1
+        usecase "Inspect Quality & Leakage Diagnostics" as UC2
+        usecase "Launch AutoML Training Sweep" as UC3
+        usecase "View Model Leaderboard & SHAP" as UC4
+        usecase "Run Tabular / Vision / NLP Inference" as UC5
+        usecase "Compute Conformal Set & DiCE Recourse" as UC6
+    }
+
+    package "2. Buy Funnel (Marketplace)" {
+        usecase "Browse & Filter Model Catalog" as UC7
+        usecase "Get AutoML Shortlist Recommendations" as UC8
+        usecase "Download Model Package (.onnx/.bin)" as UC9
+        usecase "Publish Solution Listing" as UC10
+    }
+
+    package "3. Hire Funnel (Commissions)" {
+        usecase "Post Scoped ML Commission" as UC11
+        usecase "Submit Expert Proposal Bid" as UC12
+    }
+
+    usecase "Seed Marketplace & Monitor Health" as UC13
+}
+
+Builder --> UC1
+Builder --> UC3
+Builder --> UC4
+Builder --> UC5
+
+UC1 ..> UC2 : <<include>>
+UC3 ..> UC1 : <<include>>
+UC6 ..> UC5 : <<extend>>
+
+Buyer --> UC7
+Buyer --> UC8
+Buyer --> UC9
+Expert --> UC10
+
+Client --> UC11
+Expert --> UC12
+Admin --> UC13
+@enduml

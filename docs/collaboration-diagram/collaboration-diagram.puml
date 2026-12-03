@@ -1,0 +1,28 @@
+@startuml
+!include ../_uml_style.puml
+left to right direction
+
+title Sukio Control Plane - UML Collaboration (Communication) Diagram
+
+rectangle ":Browser (HTMX)" as Browser
+rectangle ":FrontendController" as Ctrl
+rectangle ":DatasetService" as DS
+rectangle ":TrainingService" as TS
+rectangle ":MlEngineClient" as ML
+rectangle ":PredictionService" as PS
+rectangle ":OnnxVisionEngine" as ONNX
+rectangle ":TrainedModelRepository" as Repo
+
+Browser -down-> Ctrl : "1: POST /datasets/upload\n2: POST /training/launch\n3: POST /predict/run\n4: POST /predict/vision"
+
+Ctrl -right-> DS : "1.1: uploadDataset(file, target)"
+Ctrl -down-> TS : "2.1: launchTraining(config)"
+Ctrl -left-> PS : "3.1: predict(request)\n4.1: predictVision(image)"
+
+TS -down-> ML : "2.2: @Async train(payload)"
+TS -right-> Repo : "2.3: save(TrainedModelEntity)"
+
+PS -down-> Repo : "3.2: findById(modelId)"
+PS -right-> ML : "3.3: predict(payload)"
+PS -up-> ONNX : "4.2: inferOnnx(imageBytes)"
+@enduml
