@@ -3,10 +3,13 @@
 \usepackage{graphicx}
 \usepackage{hyperref}
 \usepackage{booktabs}
+\usepackage{tabularx}
 \usepackage{array}
 \usepackage{float}
 \usepackage{xcolor}
 \usepackage{listings}
+\setlength{\emergencystretch}{3em}
+\sloppy
 
 \definecolor{navy}{RGB}{29,53,87}
 \definecolor{teal}{RGB}{42,157,143}
@@ -49,8 +52,9 @@ The project follows the standard Apache Maven (\texttt{3.9.9}) directory layout 
 
 \begin{table}[H]
 \centering
+\footnotesize
 \caption{Key Maven Dependencies in \texttt{pom.xml} (Java 21, Spring Boot 3.3.4)}
-\begin{tabular}{@{}lll@{}}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{5.6cm} X@{}}
 \toprule
 \textbf{Category} & \textbf{Artifact} & \textbf{Role} \\ \midrule
 Web \& UI & \texttt{spring-boot-starter-web}, \texttt{thymeleaf} & Embedded Tomcat, REST, Jackson, SSR \\
@@ -60,7 +64,7 @@ Validation & \texttt{spring-boot-starter-validation} & \texttt{@Valid} DTO reque
 Databases & \texttt{postgresql}, \texttt{h2} (runtime) & PostgreSQL 16 (prod) \& H2 (local/showcase) \\
 ML \& Vision & \texttt{smile-core:3.0.2}, \texttt{smile-base:3.0.2}, \texttt{onnxruntime:1.18.0} & Embedded AutoML ensembles \& vision \\
 Docs \& JSON & \texttt{poi:5.2.5}, \texttt{poi-ooxml:5.2.5}, \texttt{jackson-datatype-jsr310} & Excel parsing \& \texttt{OffsetDateTime} JSON \\ \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{System Architecture \& Deployment}
@@ -77,8 +81,9 @@ There are \textbf{9 Controllers} (8 \texttt{@RestController} + 1 \texttt{@Contro
 
 \begin{table}[H]
 \centering
+\footnotesize
 \caption{Spring MVC \& REST Controllers}
-\begin{tabular}{@{}llcl@{}}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{3.4cm} c X@{}}
 \toprule
 \textbf{Controller} & \textbf{Base / Type} & \textbf{Routes} & \textbf{Responsibility} \\ \midrule
 \texttt{DatasetController} & \texttt{/api} (\texttt{@RestController}) & 14 & Upload CSV/XLSX, profile, EDA, quality, clean \\
@@ -88,9 +93,9 @@ There are \textbf{9 Controllers} (8 \texttt{@RestController} + 1 \texttt{@Contro
 \texttt{AuthController} & \texttt{/api} (\texttt{@RestController}) & 2 & Firebase user sync \& lookup \\
 \texttt{MetricsController} & \texttt{/api} (\texttt{@RestController}) & 2 & Job metrics \& dashboard summary \\
 \texttt{HealthController} & \texttt{@RestController} & 3 & \texttt{/api/health}, \texttt{/api/health/gpu}, \texttt{/api} \\
-\texttt{ShowcaseController} & \texttt{/api/showcase} (\texttt{@RestController}) & 4 & Demo session, tours, benchmark suites \\
+\texttt{ShowcaseController} & \texttt{/api/showcase} (\texttt{@Rest}) & 4 & Demo session, tours, benchmark suites \\
 \texttt{FrontendController} & \texttt{@Controller} (Thymeleaf) & 20 & Server-rendered HTML \& HTMX fragments \\ \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{Security Architecture \& Inheritance}
@@ -98,7 +103,7 @@ Security is profile-driven:
 \begin{itemize}
     \item \texttt{SecurityConfig} (\texttt{@Profile("!showcase")}, \texttt{@EnableWebSecurity}): Configures stateless \texttt{SecurityFilterChain} (\texttt{SessionCreationPolicy.STATELESS}), CORS, and registers \texttt{FirebaseAuthenticationFilter}.
     \item \texttt{ShowcaseSecurityConfig} (\texttt{@Profile("showcase")}): Enables \texttt{CookieCsrfTokenRepository}, permits \texttt{/api/health} and \texttt{/api/showcase/session}, and registers \texttt{ShowcaseAuthenticationFilter}.
-    \item \textbf{Inheritance}: \texttt{FirebaseAuthenticationFilter}, \texttt{ShowcaseAuthenticationFilter}, and \texttt{RequestIdFilter} all \texttt{extend OncePerRequestFilter}, guaranteeing single-per-dispatch execution in the filter chain.
+    \item \textbf{Inheritance}: \texttt{FirebaseAuthenticationFilter}, \texttt{ShowcaseAuthenticationFilter}, and \texttt{RequestIdFilter} all extend \texttt{OncePerRequestFilter}, guaranteeing single-per-dispatch execution in the filter chain.
 \end{itemize}
 
 \section{Database Design, \texttt{jakarta.persistence} \& Repositories}
@@ -125,8 +130,8 @@ Connection pooling is managed by \textbf{HikariCP} (\texttt{HikariDataSource}) w
     \item \textbf{Layered MVC + Repository}: \texttt{Controller -> Service -> JpaRepository -> Entity}.
     \item \textbf{DTO Pattern}: 12 DTO classes isolate REST JSON contracts from JPA entities.
     \item \textbf{Facade Pattern}: \texttt{TrainingService} and \texttt{MlEngineClient} encapsulate async job orchestration.
-    \item \textbf{Pipeline / Strategy}: \texttt{service/ml/*} (\texttt{SmileDataPreprocessor}, \texttt{SmileTrainer}, \texttt{SmileInferenceEngine}, \texttt{OnnxVisionEngine}, \texttt{TabularProfiler}, \texttt{ConformalPredictor}, \texttt{CounterfactualRecourseEngine}, \texttt{LabelNoiseDetector}).
-    \item \textbf{Interfaces}: 8 \texttt{JpaRepository} sub-interfaces, \texttt{CommandLineRunner} (\texttt{MarketplaceDataInitializer}), \texttt{Serializable} (\texttt{PipelineBundle}).
+    \item \textbf{Pipeline / Strategy}: \texttt{service/ml/*} (\allowbreak\texttt{SmileDataPreprocessor}, \allowbreak\texttt{SmileTrainer}, \allowbreak\texttt{SmileInferenceEngine}, \allowbreak\texttt{OnnxVisionEngine}, \allowbreak\texttt{TabularProfiler}, \allowbreak\texttt{ConformalPredictor}, \allowbreak\texttt{CounterfactualRecourseEngine}, \allowbreak\texttt{LabelNoiseDetector}).
+    \item \textbf{Interfaces}: 8 \texttt{JpaRepository} sub-interfaces, \allowbreak\texttt{CommandLineRunner} (\texttt{MarketplaceDataInitializer}), \allowbreak\texttt{Serializable} (\texttt{PipelineBundle}).
 \end{itemize}
 
 \begin{figure}[H]
@@ -152,9 +157,9 @@ The AutoML pipeline is orchestrated by \texttt{DatasetController}, \texttt{Train
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.48\textwidth]{../assets/screenshots/01_dashboard_overview.png}
+\includegraphics[width=0.48\textwidth]{../docs/screenshots/01_dashboard_overview.png}
 \hfill
-\includegraphics[width=0.48\textwidth]{../assets/screenshots/03_automl_training.png}
+\includegraphics[width=0.48\textwidth]{../docs/screenshots/03_automl_training.png}
 \caption{Dashboard Overview (left) and AutoML Training Studio (right)}
 \end{figure}
 
